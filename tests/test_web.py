@@ -136,3 +136,17 @@ def test_report_page_has_chart_and_stat_cards(tmp_path, monkeypatch):
     assert "<th>macd</th>" in html
     assert "<th>signal</th>" in html
     assert "<th>hist</th>" in html
+
+
+def test_default_report_has_sma50_and_macd_signal(tmp_path, monkeypatch):
+    # Indicators are warmed up from history beyond the displayed window,
+    # so the default 30-day view still draws the SMA50 line and the
+    # 50-day-average card instead of showing "—" for both.
+    monkeypatch.setenv(
+        "STOCKPULSE_DB",
+        _seed(tmp_path, [100 + i for i in range(60)], symbol="aapl.us"),
+    )
+    web.app.config["TESTING"] = True
+    html = web.app.test_client().get("/report/aapl").get_data(as_text=True)
+    assert 'class="sma50-line"' in html
+    assert "above 134.50" in html

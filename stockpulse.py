@@ -11,6 +11,13 @@ from db import DEFAULT_DB, connect, get_prices
 from downloader import fetch, DownloadError, normalize_symbol
 from indicators import sma, ema, rsi, macd, daily_returns, volatility
 
+# Indicators need history beyond the displayed window: SMA50 needs 50
+# bars and the MACD signal needs 26 + 9, so a 30-day report computed
+# from 30 bars shows nothing but "—" for those columns. report_data
+# fetches this many extra bars, computes on the full series, then
+# trims back to the window the caller asked for.
+WARMUP_BARS = 60
+
 
 def _db_error(path, e):
     print(f"error: can't open database {path or DEFAULT_DB}: {e}", file=sys.stderr)
@@ -40,7 +47,7 @@ def report_data(conn, symbol, days):
     summary notes — the same numbers cmd_report prints and _html_report
     renders, computed once here so both stay in sync.
     """
-    rows = get_prices(conn, symbol, days=days)
+    rows = get_prices(conn, symbol, days=days + WARMUP_BARS)
     if not rows:
         return None
 
@@ -69,6 +76,16 @@ def report_data(conn, symbol, days):
     if m_hist[-1] is not None:
         # histogram above zero means the MACD line sits above its signal
         notes.append(f"macd histogram at {m_hist[-1]:+.2f}")
+
+    # Only the displayed window goes back: the warm-up bars seeded the
+    # indicators, they aren't rows the caller asked for. Slicing keeps
+    # the tail, so the notes above (all last-bar values) still hold.
+    rows = rows[-days:]
+    closes = closes[-days:]
+    s20, s50 = s20[-days:], s50[-days:]
+    e12 = e12[-days:]
+    r14 = r14[-days:]
+    m_line, m_sig, m_hist = m_line[-days:], m_sig[-days:], m_hist[-days:]
 
     return {
         "symbol": symbol,
