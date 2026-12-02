@@ -75,7 +75,10 @@ def fetch_csv(symbol):
                 "close": float(row["Close"]),
                 "volume": int(float(row["Volume"])),
             })
-        except (KeyError, ValueError):
+        except (KeyError, ValueError, TypeError):
+            # TypeError covers a truncated line: DictReader fills missing
+            # trailing fields with None, and float(None) raises TypeError,
+            # not ValueError — without it one short line killed the fetch.
             continue  # skip malformed rows rather than dying on one bad line
     if not rows:
         raise DownloadError(f"no usable rows for {sym}")

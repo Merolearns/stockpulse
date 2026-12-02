@@ -74,3 +74,29 @@ def test_fetch_csv_returns_oldest_first(monkeypatch):
         sym, rows = downloader.fetch_csv("aapl")
     assert sym == "aapl.us"
     assert [r["date"] for r in rows] == ["2026-10-01", "2026-10-02", "2026-10-03"]
+
+
+def test_fetch_csv_skips_truncated_row(monkeypatch):
+    # A cut-off line (missing trailing columns) makes DictReader fill the
+    # missing fields with None, and float(None) raises TypeError — the
+    # skip-malformed-rows handler only caught KeyError/ValueError, so one
+    # short line crashed the whole download instead of being skipped.
+    import downloader
+
+    stooq_csv = (
+        "Date,Open,High,Low,Close,Volume\n"
+        "2026-10-03,101,101,101,101,1000\n"
+        "2026-10-02,100,100\n"
+        "2026-10-01,100,100,100,100,1000\n"
+    )
+
+    class FakeResp:
+        text = stooq_csv
+
+        def raise_for_status(self):
+            pass
+
+    monkeypatch.setattr(downloader.requests, "get", lambda *a, **k: FakeResp())
+    sym, rows = downloader.fetch_csv("aapl")
+    assert sym == "aapl.us"
+    assert [r["date"] for r in rows] == ["2026-10-01", "2026-10-03"]
