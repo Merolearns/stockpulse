@@ -116,6 +116,8 @@ def daily_returns(closes):
 
 def volatility(closes, n=20, trading_days=252):
     """Annualized stddev of daily returns over the last n trading days."""
+    if n <= 0:
+        raise ValueError("n must be positive")
     rets = [r for r in daily_returns(closes)[-n:] if r is not None]
     if len(rets) < 2:
         return None

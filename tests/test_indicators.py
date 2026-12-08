@@ -68,6 +68,15 @@ def test_volatility_too_few_bars():
     assert volatility([100, 101], n=20) is None  # only one return, can't stddev it
 
 
+def test_volatility_rejects_bad_period():
+    # [-0:] is the whole list, so n=0 used to silently use full history
+    closes = [100, 102, 101, 105]
+    with pytest.raises(ValueError):
+        volatility(closes, n=0)
+    with pytest.raises(ValueError):
+        volatility(closes, n=-1)
+
+
 def test_macd_flat_trend():
     # straight line 1..10, fast=2 slow=3 signal=2: both EMAs lag the same
     # way, so the line is a constant 0.5 once the slow EMA starts
