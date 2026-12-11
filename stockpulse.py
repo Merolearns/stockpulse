@@ -98,6 +98,11 @@ def report_data(conn, symbol, days):
         "macd": m_line,
         "macd_signal": m_sig,
         "macd_hist": m_hist,
+        # Last-bar values from the warm-up-extended series, for callers
+        # (the web stat cards) that would otherwise recompute them from
+        # the trimmed window and disagree with the notes at small days.
+        "last_return": rets[-1],
+        "volatility": vol,
         "notes": notes,
     }
 

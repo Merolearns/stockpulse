@@ -1,5 +1,6 @@
 """Tests for web.py — Flask test client against a seeded throwaway db."""
 
+import math
 import os
 from datetime import date, timedelta
 
@@ -150,3 +151,23 @@ def test_default_report_has_sma50_and_macd_signal(tmp_path, monkeypatch):
     html = web.app.test_client().get("/report/aapl").get_data(as_text=True)
     assert 'class="sma50-line"' in html
     assert "above 134.50" in html
+
+
+def test_stat_cards_use_warmup_history_at_small_days(tmp_path, monkeypatch):
+    # The cards used to recompute return/volatility from the trimmed
+    # window, so at days=5 the "20d volatility" card (4 returns) disagreed
+    # with the notes below it, and at days=1 both cards showed "—"
+    # despite 60 bars of history. They now read report_data's warm-up
+    # values, so card and notes carry the same numbers.
+    closes = [100 + 10 * math.sin(i / 3) + i * 0.1 for i in range(60)]
+    monkeypatch.setenv("STOCKPULSE_DB", _seed(tmp_path, closes))
+    web.app.config["TESTING"] = True
+    client = web.app.test_client()
+    html = client.get("/report/aapl?days=5").get_data(as_text=True)
+    # notes line: "20d annualized volatility: 36.65%" — the card must
+    # show that same value, so it appears at least twice on the page.
+    marker = "20d annualized volatility: "
+    vol = html[html.index(marker) + len(marker):].split("<")[0].strip()
+    assert html.count(vol) >= 2
+    html = client.get("/report/aapl?days=1").get_data(as_text=True)
+    assert vol in html

@@ -14,7 +14,6 @@ from flask import Flask, redirect, render_template, request, url_for
 
 from db import DEFAULT_DB, connect, get_prices
 from downloader import DownloadError, fetch, normalize_symbol
-from indicators import daily_returns, volatility
 from stockpulse import report_data
 
 app = Flask(__name__)
@@ -64,8 +63,11 @@ def _fmt(v):
 def _stat_cards(data):
     """The five numbers at the top of the report page, from report_data()."""
     closes = data["closes"]
-    rets = daily_returns(closes)
-    vol = volatility(closes, 20)
+    # From report_data's warm-up-extended series, not recomputed from the
+    # trimmed closes: at days=5 the card used to show a 4-return
+    # "20d volatility" that contradicted the notes on the same page.
+    last_ret = data["last_return"]
+    vol = data["volatility"]
     rsi_last = data["rsi14"][-1]
     sma50_last = data["sma50"][-1]
     if rsi_last is None:
@@ -83,7 +85,7 @@ def _stat_cards(data):
         vs_avg = f"{trend} {sma50_last:.2f}"
     return {
         "last_close": _fmt(closes[-1]),
-        "last_return": f"{rets[-1]:+.2%}" if rets[-1] is not None else "—",
+        "last_return": f"{last_ret:+.2%}" if last_ret is not None else "—",
         "volatility": f"{vol:.2%}" if vol is not None else "—",
         "rsi": _fmt(rsi_last),
         "rsi_label": rsi_label,
