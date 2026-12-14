@@ -171,3 +171,17 @@ def test_stat_cards_use_warmup_history_at_small_days(tmp_path, monkeypatch):
     assert html.count(vol) >= 2
     html = client.get("/report/aapl?days=1").get_data(as_text=True)
     assert vol in html
+
+
+def test_unopenable_db_path_explains_itself(tmp_path, monkeypatch):
+    # STOCKPULSE_DB pointing into a missing directory used to 500 with
+    # Flask's generic error page on every route; the CLI already says
+    # "can't open database <path>" and the web UI now does the same.
+    monkeypatch.setenv(
+        "STOCKPULSE_DB", str(tmp_path / "missing" / "stockpulse.db"))
+    web.app.config["TESTING"] = True
+    client = web.app.test_client()
+    for path in ("/", "/report/aapl"):
+        resp = client.get(path)
+        assert resp.status_code == 500
+        assert "can't open database" in resp.get_data(as_text=True)

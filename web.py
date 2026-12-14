@@ -31,6 +31,15 @@ def _db_path():
     return os.environ.get("STOCKPULSE_DB") or DEFAULT_DB
 
 
+@app.errorhandler(sqlite3.OperationalError)
+def _db_unavailable(e):
+    # connect() itself failed (STOCKPULSE_DB in a missing directory,
+    # unwritable path, ...) — say so plainly, like the CLI does,
+    # instead of Flask's bare 500 page. The fresh-db "no table yet"
+    # cases are caught where they happen and never reach here.
+    return f"can't open database {_db_path()}: {e}", 500
+
+
 def _tracked_symbols(conn):
     """One row per symbol: bars stored, last date, last close."""
     try:
