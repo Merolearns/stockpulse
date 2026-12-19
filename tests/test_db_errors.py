@@ -39,6 +39,26 @@ def test_export_missing_db_dir_is_error(tmp_path, capsys):
     assert not out.exists()
 
 
+def test_report_fresh_db_no_table_is_no_data(tmp_path, capsys):
+    # connectable path, but init_db() never ran — no prices table yet;
+    # the web UI already treats this as "no data", the CLI crashed.
+    db = tmp_path / "fresh.db"
+    args = argparse.Namespace(symbol="aapl", db=str(db), days=30)
+    assert stockpulse.cmd_report(args) == 1
+    out = capsys.readouterr()
+    assert "no data for aapl" in out.out
+    assert "Traceback" not in out.err
+
+
+def test_export_fresh_db_no_table_is_no_data(tmp_path, capsys):
+    db = tmp_path / "fresh.db"
+    out_csv = tmp_path / "out.csv"
+    args = argparse.Namespace(symbol="aapl", db=str(db), out=str(out_csv))
+    assert stockpulse.cmd_export(args) == 1
+    assert "no data for aapl" in capsys.readouterr().out
+    assert not out_csv.exists()
+
+
 def test_error_names_default_db_when_no_flag(tmp_path, capsys, monkeypatch):
     default = tmp_path / "nope" / "stockpulse.db"
     monkeypatch.setattr(db_module, "DEFAULT_DB", default)

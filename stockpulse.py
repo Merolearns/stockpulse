@@ -118,7 +118,10 @@ def cmd_report(args):
         conn = connect(args.db)
     except sqlite3.OperationalError as e:
         return _db_error(args.db, e)
-    data = report_data(conn, sym, args.days)
+    try:
+        data = report_data(conn, sym, args.days)
+    except sqlite3.OperationalError:
+        data = None  # fresh db with no table yet — same as "no data"
     conn.close()
     if data is None:
         print(f"no data for {args.symbol} — run `fetch {args.symbol}` first")
@@ -197,7 +200,10 @@ def cmd_export(args):
         conn = connect(args.db)
     except sqlite3.OperationalError as e:
         return _db_error(args.db, e)
-    rows = get_prices(conn, sym)
+    try:
+        rows = get_prices(conn, sym)
+    except sqlite3.OperationalError:
+        rows = []  # fresh db with no table yet — same as "no data"
     conn.close()
     if not rows:
         print(f"no data for {args.symbol} — run `fetch {args.symbol}` first")
