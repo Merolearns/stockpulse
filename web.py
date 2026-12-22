@@ -214,9 +214,13 @@ def report(symbol):
     if days > DAYS_MAX:
         return f"days must be at most {DAYS_MAX}", 400
 
+    try:
+        normalized = normalize_symbol(symbol)
+    except ValueError:
+        normalized = None  # blank symbol — same as "no data" below
     conn = connect(_db_path())
     try:
-        data = report_data(conn, normalize_symbol(symbol), days)
+        data = report_data(conn, normalized, days) if normalized else None
     except sqlite3.OperationalError:
         data = None  # fresh db with no table yet — same as "no data"
     finally:

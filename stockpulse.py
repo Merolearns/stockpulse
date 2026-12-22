@@ -113,7 +113,11 @@ def cmd_report(args):
         # --days 0/-5 silently prints the whole history (or "no data")
         print("error: --days must be at least 1", file=sys.stderr)
         return 1
-    sym = normalize_symbol(args.symbol)
+    try:
+        sym = normalize_symbol(args.symbol)
+    except ValueError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
     try:
         conn = connect(args.db)
     except sqlite3.OperationalError as e:
@@ -195,7 +199,11 @@ def _cell(v):
 
 
 def cmd_export(args):
-    sym = normalize_symbol(args.symbol)
+    try:
+        sym = normalize_symbol(args.symbol)
+    except ValueError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
     try:
         conn = connect(args.db)
     except sqlite3.OperationalError as e:

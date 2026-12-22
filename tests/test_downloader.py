@@ -17,6 +17,15 @@ def test_normalize_symbol_defaults_to_us():
     assert normalize_symbol("7203.t") == "7203.t"
 
 
+def test_normalize_symbol_rejects_blank():
+    # A blank ticker used to normalize to ".us" and get fetched as if
+    # the user had typed a real symbol.
+    with pytest.raises(ValueError):
+        normalize_symbol("")
+    with pytest.raises(ValueError):
+        normalize_symbol("   ")
+
+
 def test_no_gaps_for_normal_data():
     assert find_suspicious_gaps(_rows(100, 101, 99, 100.5)) == []
 

@@ -40,6 +40,10 @@ def find_suspicious_gaps(rows, threshold=SPLIT_GAP_THRESHOLD):
 
 def normalize_symbol(symbol):
     s = symbol.strip().lower()
+    if not s:
+        # "" used to become ".us", so a blank ticker was silently
+        # "normalized" into a symbol nobody typed and fetched as-is.
+        raise ValueError("symbol must not be empty")
     if "." not in s:
         s += ".us"  # default to US listings
     return s
@@ -47,7 +51,10 @@ def normalize_symbol(symbol):
 
 def fetch_csv(symbol):
     """Download raw daily bars. Returns (symbol, rows), oldest first."""
-    sym = normalize_symbol(symbol)
+    try:
+        sym = normalize_symbol(symbol)
+    except ValueError as e:
+        raise DownloadError(str(e)) from e
     try:
         resp = requests.get(STOOQ_URL, params={"s": sym, "i": "d"},
                             headers=HEADERS, timeout=TIMEOUT)
